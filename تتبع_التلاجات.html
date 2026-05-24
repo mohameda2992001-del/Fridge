@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="التلاجات">
+<meta name="theme-color" content="#0a1628">
+<title>مراقبة التلاجات</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a1628;
+    --surface: #111e35;
+    --surface2: #182847;
+    --border: rgba(99,179,237,0.15);
+    --accent: #63b3ed;
+    --accent2: #4facde;
+    --text: #e8f4fd;
+    --muted: #7a9bb5;
+    --ok: #48bb78;
+    --ok-bg: rgba(72,187,120,0.12);
+    --warn: #ed8936;
+    --warn-bg: rgba(237,137,54,0.12);
+    --danger: #fc8181;
+    --danger-bg: rgba(252,129,129,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 52px 20px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .topbar-icon { font-size: 22px; }
+  .topbar h1 { font-size: 17px; font-weight: 600; color: var(--text); flex: 1; }
+  .topbar-time { font-size: 12px; color: var(--muted); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 95px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: center;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* MAIN CONTENT */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* DATETIME ROW */
+  .dt-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .dt-field {
+    flex: 1;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+  }
+  .dt-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .dt-field input, .dt-field select {
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    -webkit-appearance: none;
+    color-scheme: dark;
+  }
+  .dt-field select option { background: #111e35; }
+
+  /* FRIDGE CARDS */
+  .fridges-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .fridge-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    transition: border-color 0.2s;
+  }
+  .fridge-card.state-ok { border-color: rgba(72,187,120,0.35); }
+  .fridge-card.state-warn { border-color: rgba(237,137,54,0.4); }
+  .fridge-card.state-danger { border-color: rgba(252,129,129,0.45); }
+  .fc-name {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .fc-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .fc-dot.ok { background: var(--ok); }
+  .fc-dot.warn { background: var(--warn); }
+  .fc-dot.danger { background: var(--danger); }
+  .fc-input-row { display: flex; align-items: baseline; gap: 4px; }
+  .fc-input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 300;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    outline: none;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  .fc-unit { font-size: 13px; color: var(--muted); }
+  .fc-status { font-size: 10px; margin-top: 4px; color: var(--muted); }
+  .fc-status.ok { color: var(--ok); }
+  .fc-status.warn { color: var(--warn); }
+  .fc-status.danger { color: var(--danger); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-primary {
+    background: var(--accent);
+    color: #0a1628;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  /* ALERTS */
+  .alert {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.2s ease;
+  }
+  .alert-warn { background: var(--warn-bg); color: var(--warn); border: 0.5px solid rgba(237,137,54,0.3); }
+  .alert-danger { background: var(--danger-bg); color: var(--danger); border: 0.5px solid rgba(252,129,129,0.3); }
+  .alert-success { background: var(--ok-bg); color: var(--ok); border: 0.5px solid rgba(72,187,120,0.3); }
+  @keyframes slideIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* LOG TABLE */
+  .section-label { font-size: 11px; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 10px; margin-top: 4px; }
+  .log-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .log-row {
+    display: grid;
+    grid-template-columns: 50px repeat(7, 1fr);
+    border-bottom: 0.5px solid var(--border);
+    font-size: 11px;
+  }
+  .log-row:last-child { border-bottom: none; }
+  .log-row.header { background: var(--surface2); }
+  .log-cell {
+    padding: 9px 5px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .log-cell.hour { color: var(--text); font-weight: 500; font-size: 11px; }
+  .chip {
+    display: inline-block;
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 9px;
+    font-weight: 600;
+  }
+  .chip-ok { background: var(--ok-bg); color: var(--ok); }
+  .chip-warn { background: var(--warn-bg); color: var(--warn); }
+  .chip-danger { background: var(--danger-bg); color: var(--danger); }
+
+  /* REPORT */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 300; color: var(--text); line-height: 1; }
+  .metric-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .metric-value.danger { color: var(--danger); }
+  .metric-value.ok { color: var(--ok); }
+
+  .report-fridge-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .rfc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .rfc-name { font-size: 14px; font-weight: 500; }
+  .rfc-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .rfc-stat { }
+  .rfc-stat-label { font-size: 9px; color: var(--muted); margin-bottom: 2px; }
+  .rfc-stat-value { font-size: 15px; font-weight: 500; }
+
+  canvas { border-radius: var(--radius-sm); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-text { font-size: 14px; }
+
+  .filter-row { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .filter-row .dt-field { margin-bottom: 0; }
+
+  /* Scrollable table wrapper */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-icon">❄️</span>
+  <h1>مراقبة التلاجات</h1>
+  <span class="topbar-time" id="live-clock"></span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('entry')">✏️ تسجيل</button>
+  <button class="tab" onclick="switchTab('log')">📋 السجل</button>
+  <button class="tab" onclick="switchTab('report')">📊 تقرير</button>
+</div>
+
+<!-- ENTRY PAGE -->
+<div id="page-entry" class="page active">
+  <div class="dt-row">
+    <div class="dt-field">
+      <div class="dt-label">التاريخ</div>
+      <input type="date" id="e-date" onchange="updateDTDisplay()">
+    </div>
+    <div class="dt-field">
+      <div class="dt-label">الساعة</div>
+      <select id="e-hour" onchange="updateDTDisplay()">
+        <option value="00">12:00 ص</option><option value="01">01:00 ص</option><option value="02">02:00 ص</option>
+        <option value="03">03:00 ص</option><option value="04">04:00 ص</option><option value="05">05:00 ص</option>
+        <option value="06">06:00 ص</option><option value="07">07:00 ص</option><option value="08">08:00 ص</option>
+        <option value="09">09:00 ص</option><option value="10">10:00 ص</option><option value="11">11:00 ص</option>
+        <option value="12">12:00 م</option><option value="13">01:00 م</option><option value="14">02:00 م</option>
+        <option value="15">03:00 م</option><option value="16">04:00 م</option><option value="17">05:00 م</option>
+        <option value="18">06:00 م</option><option value="19">07:00 م</option><option value="20">08:00 م</option>
+        <option value="21">09:00 م</option><option value="22">10:00 م</option><option value="23">11:00 م</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="fridges-grid" id="fridge-grid"></div>
+  <div id="entry-alerts"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="saveReading()">💾 حفظ</button>
+    <button class="btn" onclick="clearEntry()">🗑 مسح</button>
+  </div>
+  <div id="save-feedback"></div>
+</div>
+
+<!-- LOG PAGE -->
+<div id="page-log" class="page">
+  <div class="filter-row">
+    <div class="dt-field" style="flex:1">
+      <div class="dt-label">اختار اليوم</div>
+      <input type="date" id="log-date">
+    </div>
+    <button class="btn" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="renderLog()">عرض</button>
+    <button class="btn" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="exportCSV()">CSV ⬇</button>
+  </div>
+  <div id="log-content"></div>
+</div>
+
+<!-- REPORT PAGE -->
+<div id="page-report" class="page">
+  <div class="filter-row">
+    <div class="dt-field" style="flex:1">
+      <div class="dt-label">اختار اليوم</div>
+      <input type="date" id="rpt-date">
+    </div>
+    <button class="btn" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="renderReport()">عرض</button>
+  </div>
+  <div id="report-content"></div>
+  <div id="english-summary-section" style="display:none;margin-top:0;padding:0 16px 16px;"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const FRIDGES = [
+  {id:1,name:'تلاجة ١'},{id:2,name:'تلاجة ٢'},{id:3,name:'تلاجة ٣'},
+  {id:4,name:'تلاجة ٤'},{id:5,name:'CO1'},{id:6,name:'CO2'},
+  {id:7,name:'CO3'}
+];
+const COLORS = ['#63b3ed','#48bb78','#ed8936','#fc8181','#b794f4','#4fd1c7','#f6e05e'];
+const TEMP_OK_MIN = -20;
+const TEMP_OK_MAX = -10;
+const TEMP_WARN_MAX = -5;
+const TEMP_DANGER = -4;
+let db = JSON.parse(localStorage.getItem('fridge_db') || '{}');
+let rptChart = null;
+
+function save() { localStorage.setItem('fridge_db', JSON.stringify(db)); }
+function today() { return new Date().toISOString().slice(0,10); }
+function nowHour() { return String(new Date().getHours()).padStart(2,'0'); }
+function getStatus(v) { return v > TEMP_DANGER ? 'danger' : v > TEMP_OK_MAX ? 'warn' : v < TEMP_OK_MIN ? 'danger' : 'ok'; }
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('live-clock').textContent =
+    now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+function buildEntry() {
+  const grid = document.getElementById('fridge-grid');
+  grid.innerHTML = '';
+  FRIDGES.forEach(f => {
+    grid.innerHTML += `
+    <div class="fridge-card" id="card-f${f.id}">
+      <div class="fc-name">${f.name} <span class="fc-dot" id="dot-f${f.id}"></span></div>
+      <div class="fc-input-row" style="display:flex;align-items:center;gap:6px">
+        <button onclick="toggleSign(${f.id})" style="width:30px;height:30px;border-radius:50%;border:0.5px solid;border-color:inherit;background:rgba(255,255,255,0.08);color:inherit;font-size:18px;cursor:pointer;flex-shrink:0;padding:0;line-height:1;font-family:inherit">±</button>
+        <input class="fc-input" type="number" id="inp-f${f.id}" placeholder="0" step="0.1"
+          inputmode="numeric" oninput="liveCheck(${f.id})" style="flex:1;min-width:0">
+        <span class="fc-unit">°C</span>
+      </div>
+      <div class="fc-status" id="st-f${f.id}">أدخل القراءة</div>
+    </div>`;
+  });
+}
+
+function liveCheck(id) {
+  const v = parseFloat(document.getElementById(`inp-f${id}`).value);
+  const card = document.getElementById(`card-f${id}`);
+  const dot = document.getElementById(`dot-f${id}`);
+  const st = document.getElementById(`st-f${id}`);
+  card.className = 'fridge-card';
+  if (isNaN(v)) { dot.className='fc-dot'; st.className='fc-status'; st.textContent='أدخل القراءة'; return; }
+  const s = getStatus(v);
+  card.classList.add(`state-${s}`);
+  dot.className = `fc-dot ${s}`;
+  st.className = `fc-status ${s}`;
+  st.textContent = s==='ok'?'✓ طبيعي (-20 لـ -10°C)': s==='warn'?'⚠ تحذير (-9 لـ -5°C)':'✕ خطر! فوق -4°C';
+}
+
+function updateDTDisplay() {}
+
+function clearEntry() {
+  FRIDGES.forEach(f => {
+    document.getElementById(`inp-f${f.id}`).value = '';
+    liveCheck(f.id);
+  });
+  document.getElementById('entry-alerts').innerHTML = '';
+  document.getElementById('save-feedback').innerHTML = '';
+}
+
+function toggleSign(id) {
+  const inp = document.getElementById(`inp-f${id}`);
+  const cur = inp.value;
+  if (cur === '' || cur === null) { inp.value = '-0'; liveCheck(id); return; }
+  if (cur.startsWith('-')) { inp.value = cur.slice(1); }
+  else { inp.value = '-' + cur; }
+  liveCheck(id);
+}
+
+function saveReading() {
+  const date = document.getElementById('e-date').value;
+  const hour = document.getElementById('e-hour').value;
+  if (!date) { showAlert('entry-alerts','من فضلك اختار التاريخ','warn'); return; }
+  let any = false;
+  const alerts = [];
+  if (!db[date]) db[date] = {};
+  if (!db[date][hour]) db[date][hour] = {};
+  FRIDGES.forEach(f => {
+    const raw = document.getElementById(`inp-f${f.id}`).value;
+    if (raw === '') return;
+    const v = parseFloat(raw);
+    if (isNaN(v)) return;
+    any = true;
+    db[date][hour][f.id] = v;
+    if (getStatus(v) !== 'ok') alerts.push({name:f.name, v, s:getStatus(v)});
+  });
+  if (!any) { showAlert('entry-alerts','أدخل قراءة واحدة على الأقل','warn'); return; }
+  save();
+  const az = document.getElementById('entry-alerts');
+  az.innerHTML = '';
+  alerts.forEach(a => {
+    const d = document.createElement('div');
+    d.className = `alert alert-${a.s}`;
+    d.textContent = `${a.s==='danger'?'⛔':'⚠️'} ${a.name}: ${a.v.toFixed(1)}°C — ${a.s==='danger'?'خطر! فوق -4°C':'تحذير: بين -9 و -5°C'}`;
+    az.appendChild(d);
+  });
+  const fb = document.getElementById('save-feedback');
+  fb.innerHTML = `<div class="alert alert-success">✓ تم الحفظ — ${date} الساعة ${hour}:00</div>`;
+  setTimeout(()=>fb.innerHTML='', 3000);
+}
+
+function showAlert(zone, msg, type) {
+  document.getElementById(zone).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['entry','log','report'][i]===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  if (name==='log'){document.getElementById('log-date').value=today();renderLog();}
+  if (name==='report'){document.getElementById('rpt-date').value=today();renderReport();}
+}
+
+function renderLog() {
+  const date = document.getElementById('log-date').value||today();
+  const c = document.getElementById('log-content');
+  const day = db[date];
+  if (!day||!Object.keys(day).length) {
+    c.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">لا توجد قراءات لهذا اليوم</div></div>`;return;
+  }
+  const hours = Object.keys(day).sort();
+  let h = `<div class="log-card"><div class="table-scroll"><div style="min-width:520px">`;
+  h += `<div class="log-row header"><div class="log-cell">ساعة</div>`;
+  FRIDGES.forEach(f=>h+=`<div class="log-cell">${f.name.replace('تلاجة','ت')}</div>`);
+  h += `</div>`;
+  hours.forEach(hr=>{
+    h+=`<div class="log-row"><div class="log-cell hour">${hr}:00</div>`;
+    FRIDGES.forEach(f=>{
+      const v = day[hr][f.id];
+      if(v===undefined){h+=`<div class="log-cell">—</div>`;}
+      else{const s=getStatus(v);h+=`<div class="log-cell"><span class="chip chip-${s}">${v.toFixed(1)}</span></div>`;}
+    });
+    h+=`</div>`;
+  });
+  h+=`</div></div></div>`;
+  c.innerHTML=h;
+}
+
+function renderReport() {
+  const date = document.getElementById('rpt-date').value||today();
+  const c = document.getElementById('report-content');
+  const day = db[date];
+  if (!day||!Object.keys(day).length) {
+    c.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">لا توجد بيانات لهذا اليوم</div></div>`;return;
+  }
+  const hours = Object.keys(day).sort();
+  const stats = FRIDGES.map(f=>{
+    const vals = hours.map(h=>day[h][f.id]).filter(v=>v!==undefined);
+    if(!vals.length) return null;
+    return {
+      id:f.id, name:f.name,
+      min:Math.min(...vals), max:Math.max(...vals),
+      avg:vals.reduce((a,b)=>a+b,0)/vals.length,
+      count:vals.length, alerts:vals.filter(v=>getStatus(v)!=='ok').length
+    };
+  }).filter(Boolean);
+
+  const totalAlerts = stats.reduce((a,b)=>a+b.alerts,0);
+  const overallAvg = stats.reduce((a,b)=>a+b.avg,0)/stats.length;
+
+  let html = `
+  <div class="metrics-grid">
+    <div class="metric-card"><div class="metric-label">متوسط عام</div><div class="metric-value">${overallAvg.toFixed(1)}°</div><div class="metric-sub">جميع التلاجات</div></div>
+    <div class="metric-card"><div class="metric-label">تنبيهات</div><div class="metric-value ${totalAlerts>0?'danger':'ok'}">${totalAlerts}</div><div class="metric-sub">${totalAlerts===0?'كل شيء طبيعي':'تحتاج مراجعة'}</div></div>
+    <div class="metric-card"><div class="metric-label">ساعات مسجّلة</div><div class="metric-value">${hours.length}</div><div class="metric-sub">من أصل 24</div></div>
+    <div class="metric-card"><div class="metric-label">إجمالي القراءات</div><div class="metric-value">${stats.reduce((a,b)=>a+b.count,0)}</div><div class="metric-sub">قراءة</div></div>
+  </div>
+  <div style="position:relative;width:100%;height:220px;margin-bottom:16px;">
+    <canvas id="rpt-chart" role="img" aria-label="مخطط درجات الحرارة"></canvas>
+  </div>`;
+
+  stats.forEach((s,i)=>{
+    const chip = s.alerts===0
+      ?`<span class="chip chip-ok">طبيعي</span>`
+      :`<span class="chip chip-danger">${s.alerts} تنبيه</span>`;
+    html+=`
+    <div class="report-fridge-card">
+      <div class="rfc-header"><span class="rfc-name">${s.name}</span>${chip}</div>
+      <div class="rfc-stats">
+        <div class="rfc-stat"><div class="rfc-stat-label">أدنى</div><div class="rfc-stat-value" style="color:var(--accent)">${s.min.toFixed(1)}°C</div></div>
+        <div class="rfc-stat"><div class="rfc-stat-label">أعلى</div><div class="rfc-stat-value" style="color:${getStatus(s.max)==='ok'?'var(--ok)':getStatus(s.max)==='warn'?'var(--warn)':'var(--danger)'}">${s.max.toFixed(1)}°C</div></div>
+        <div class="rfc-stat"><div class="rfc-stat-label">متوسط</div><div class="rfc-stat-value">${s.avg.toFixed(1)}°C</div></div>
+      </div>
+    </div>`;
+  });
+
+  c.innerHTML = html;
+
+  if(rptChart){rptChart.destroy();rptChart=null;}
+  const datasets = FRIDGES.map((f,i)=>{
+    const data = hours.map(h=>day[h]&&day[h][f.id]!==undefined?parseFloat(day[h][f.id].toFixed(1)):null);
+    return {label:f.name,data,borderColor:COLORS[i],backgroundColor:COLORS[i]+'22',tension:0.3,spanGaps:true,pointRadius:3,borderWidth:2};
+  });
+  rptChart = new Chart(document.getElementById('rpt-chart'),{
+    type:'line',
+    data:{labels:hours.map(h=>`${h}:00`),datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:9},color:'#7a9bb5',boxWidth:10,padding:8}}},
+      scales:{
+        y:{ticks:{color:'#7a9bb5',font:{size:10}},grid:{color:'rgba(99,179,237,0.08)'},
+           title:{display:true,text:'°C',color:'#7a9bb5',font:{size:10}}},
+        x:{ticks:{color:'#7a9bb5',font:{size:9},maxRotation:45},grid:{color:'rgba(99,179,237,0.08)'}}
+      }
+    }
+  });
+
+  // English summary
+  renderEnglishSummary(date, hours, stats, totalAlerts, overallAvg);
+}
+
+function renderEnglishSummary(date, hours, stats, totalAlerts, overallAvg) {
+  const sec = document.getElementById('english-summary-section');
+  sec.style.display = 'block';
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const statusWord = totalAlerts === 0 ? 'ALL NORMAL' : 'ALERTS DETECTED';
+  const statusColor = totalAlerts === 0 ? 'var(--ok)' : 'var(--danger)';
+
+  let rows = '';
+  stats.forEach(s => {
+    const st = s.alerts === 0 ? 'Normal' : s.alerts + ' alert(s)';
+    const stColor = s.alerts === 0 ? 'var(--ok)' : 'var(--danger)';
+    rows += `
+    <tr style="border-bottom:0.5px solid var(--border);">
+      <td style="padding:8px 10px;font-size:12px;font-weight:500;">${s.name}</td>
+      <td style="padding:8px 10px;font-size:12px;text-align:center;">${s.min.toFixed(1)}°C</td>
+      <td style="padding:8px 10px;font-size:12px;text-align:center;">${s.max.toFixed(1)}°C</td>
+      <td style="padding:8px 10px;font-size:12px;text-align:center;">${s.avg.toFixed(1)}°C</td>
+      <td style="padding:8px 10px;font-size:12px;text-align:center;color:${stColor};">${st}</td>
+    </tr>`;
+  });
+
+  sec.innerHTML = `
+  <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:0;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-align:left;">DAILY SUMMARY REPORT</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);text-align:left;">${date} — Generated ${timeStr}</div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:${statusColor};letter-spacing:1px;">${statusWord}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div style="background:var(--surface2);border-radius:10px;padding:10px;">
+        <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-align:left;">AVG TEMP</div>
+        <div style="font-size:20px;font-weight:300;color:var(--accent);text-align:left;">${overallAvg.toFixed(1)}°C</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:10px;">
+        <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-align:left;">ALERTS</div>
+        <div style="font-size:20px;font-weight:300;color:${statusColor};text-align:left;">${totalAlerts}</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:10px;">
+        <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-align:left;">HOURS LOG</div>
+        <div style="font-size:20px;font-weight:300;color:var(--text);text-align:left;">${hours.length}/24</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+    <table style="width:100%;border-collapse:collapse;min-width:340px;">
+      <thead>
+        <tr style="border-bottom:0.5px solid var(--border);">
+          <th style="padding:6px 10px;font-size:10px;color:var(--muted);font-weight:400;text-align:left;">UNIT</th>
+          <th style="padding:6px 10px;font-size:10px;color:var(--muted);font-weight:400;text-align:center;">MIN</th>
+          <th style="padding:6px 10px;font-size:10px;color:var(--muted);font-weight:400;text-align:center;">MAX</th>
+          <th style="padding:6px 10px;font-size:10px;color:var(--muted);font-weight:400;text-align:center;">AVG</th>
+          <th style="padding:6px 10px;font-size:10px;color:var(--muted);font-weight:400;text-align:center;">STATUS</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+    <div style="margin-top:12px;font-size:10px;color:var(--muted);text-align:left;">Normal range: −20°C to −10°C &nbsp;|&nbsp; Warning: −9°C to −5°C &nbsp;|&nbsp; Danger: above −4°C</div>
+  </div>`;
+}
+
+function exportCSV() {
+  const date = document.getElementById('log-date').value||today();
+  const day = db[date];
+  if(!day||!Object.keys(day).length){alert('لا توجد بيانات');return;}
+  const hours = Object.keys(day).sort();
+  let csv='\uFEFF'+'التاريخ,الساعة,'+FRIDGES.map(f=>f.name).join(',')+'\n';
+  hours.forEach(h=>{
+    const row=[date,`${h}:00`];
+    FRIDGES.forEach(f=>row.push(day[h][f.id]!==undefined?day[h][f.id]:''));
+    csv+=row.join(',')+'\n';
+  });
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`تلاجات_${date}.csv`;a.click();
+}
+
+// Init
+buildEntry();
+document.getElementById('e-date').value = today();
+document.getElementById('e-hour').value = nowHour();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE = 'fridges-v1';
+const ASSETS = [location.href];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});
+`;
+  const blob = new Blob([swCode], {type: 'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+</script>
+
+</body>
+</html>
